@@ -1,0 +1,1 @@
+{"answer":"The Northwind Notes plan costs $12 per month and includes 100 GB of storage. It also offers free one-to-one onboarding calls.","expected":["supported","supported","unsupported"],"name":"Case 1 — clean support plus one invention","reference":"The Northwind Notes plan costs $12 per month. It includes 100 GB of storage and syncs across three devices."}

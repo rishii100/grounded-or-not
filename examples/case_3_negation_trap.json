@@ -1,0 +1,1 @@
+{"answer":"The workshop ticket includes lunch. Travel and accommodation are included in the ticket price.","expected":["supported","contradicted"],"name":"Case 3 — negation trap","reference":"The workshop ticket includes lunch and course materials. Travel and accommodation are not included in the ticket price."}

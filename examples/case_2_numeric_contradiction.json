@@ -1,0 +1,1 @@
+{"answer":"You can get a refund within 45 days of purchase. Refunds go back to the original payment method.","expected":["contradicted","supported"],"name":"Case 2 — numeric contradiction","reference":"Refunds are available within 30 days of purchase. Refunds go back to the original payment method within 5 business days."}
