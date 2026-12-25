@@ -10,7 +10,9 @@ included) are contradicted, not close enough.
 
 Run: `python3 -m grounded --examples` for the three self-written cases
 (clean support + invention, numeric contradiction, negation trap);
-`python3 -m unittest discover -s tests` — 19 tests, all passing.
+`python3 -m unittest discover -s tests` — 23 tests, all passing. A live
+demo page (index.html + a serverless endpoint reusing the same checker) is
+deployed on Vercel from the repo.
 
 Known limits, probed and documented in the README: an invented modifier can
 slip through when core coverage is high, paraphrase beyond the synonym map

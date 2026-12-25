@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grounded or not — claim checker demo</title>
+<meta name="description" content="Verdict every claim in an AI answer against a reference document: supported, contradicted, or unsupported — with quoted evidence.">
+<style>
+  :root {
+    --bg: #0b0e14; --card: #131824; --border: #232b3d; --text: #e6ebf5;
+    --muted: #93a1b8; --accent: #5b8cff;
+    --supported: #2fbf71; --contradicted: #ff5c5c; --unsupported: #ffb340;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.55;
+  }
+  main { max-width: 880px; margin: 0 auto; padding: 40px 20px 64px; }
+  h1 { font-size: 2rem; margin: 0 0 8px; letter-spacing: -0.02em; }
+  .tagline { color: var(--muted); margin: 0 0 28px; max-width: 640px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+  label { display: block; font-weight: 600; margin-bottom: 8px; font-size: 0.95rem; }
+  textarea {
+    width: 100%; min-height: 150px; resize: vertical; padding: 12px;
+    background: var(--card); color: var(--text); border: 1px solid var(--border);
+    border-radius: 10px; font: inherit; font-size: 0.95rem;
+  }
+  textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button {
+    margin-top: 18px; padding: 12px 26px; border: 0; border-radius: 10px;
+    background: var(--accent); color: #fff; font: inherit; font-weight: 700;
+    cursor: pointer;
+  }
+  button:disabled { opacity: 0.55; cursor: wait; }
+  .examples { margin-top: 14px; color: var(--muted); font-size: 0.9rem; }
+  .examples button {
+    margin: 0 6px 6px 0; padding: 6px 12px; font-size: 0.85rem; font-weight: 600;
+    background: var(--card); color: var(--text); border: 1px solid var(--border);
+  }
+  #summary { margin: 28px 0 14px; font-weight: 700; }
+  .result {
+    background: var(--card); border: 1px solid var(--border);
+    border-left: 5px solid var(--muted); border-radius: 10px;
+    padding: 14px 16px; margin-bottom: 12px;
+  }
+  .result.supported { border-left-color: var(--supported); }
+  .result.contradicted { border-left-color: var(--contradicted); }
+  .result.unsupported { border-left-color: var(--unsupported); }
+  .verdict { font-weight: 800; text-transform: uppercase; font-size: 0.8rem; letter-spacing: 0.06em; }
+  .supported .verdict { color: var(--supported); }
+  .contradicted .verdict { color: var(--contradicted); }
+  .unsupported .verdict { color: var(--unsupported); }
+  .claim { font-weight: 600; margin: 4px 0; }
+  .evidence { color: var(--muted); font-style: italic; margin: 4px 0; }
+  .reason { color: var(--muted); margin: 4px 0 0; font-size: 0.92rem; }
+  .error { color: var(--contradicted); font-weight: 600; }
+  footer { margin-top: 40px; color: var(--muted); font-size: 0.9rem; }
+  footer a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Grounded or not</h1>
+  <p class="tagline">
+    Paste a reference document and an AI answer. Every claim in the answer is
+    verdicted against the document only — <strong>supported</strong>,
+    <strong>contradicted</strong>, or <strong>unsupported</strong> — with the
+    exact evidence span quoted. A claim that is true in the world but absent
+    from the document is still unsupported: this checks grounding, not truth.
+  </p>
+
+  <div class="grid">
+    <div>
+      <label for="reference">Reference document</label>
+      <textarea id="reference">Refunds are available within 30 days of purchase. Refunds go back to the original payment method within 5 business days.</textarea>
+    </div>
+    <div>
+      <label for="answer">AI answer</label>
+      <textarea id="answer">You can get a refund within 45 days of purchase. Refunds go back to the original payment method. It also offers free one-to-one onboarding calls.</textarea>
+    </div>
+  </div>
+
+  <button id="check" type="button">Check claims</button>
+  <div class="examples">
+    Try:
+    <button type="button" data-case="invention">Clean support + invention</button>
+    <button type="button" data-case="numeric">Numeric contradiction</button>
+    <button type="button" data-case="negation">Negation trap</button>
+  </div>
+
+  <p id="summary" aria-live="polite"></p>
+  <div id="results"></div>
+
+  <footer>
+    Deterministic, dependency-free Python — the same checker as the CLI, behind
+    one serverless endpoint. Source, examples, tests and known limitations:
+    <a href="https://github.com/rishii100/grounded-or-not">github.com/rishii100/grounded-or-not</a>
+  </footer>
+</main>
+
+<script>
+  const CASES = {
+    invention: {
+      reference: "The Northwind Notes plan costs $12 per month. It includes 100 GB of storage and syncs across three devices.",
+      answer: "The Northwind Notes plan costs $12 per month and includes 100 GB of storage. It also offers free one-to-one onboarding calls."
+    },
+    numeric: {
+      reference: "Refunds are available within 30 days of purchase. Refunds go back to the original payment method within 5 business days.",
+      answer: "You can get a refund within 45 days of purchase. Refunds go back to the original payment method."
+    },
+    negation: {
+      reference: "The workshop ticket includes lunch and course materials. Travel and accommodation are not included in the ticket price.",
+      answer: "The workshop ticket includes lunch. Travel and accommodation are included in the ticket price."
+    }
+  };
+
+  const referenceEl = document.getElementById("reference");
+  const answerEl = document.getElementById("answer");
+  const button = document.getElementById("check");
+  const summaryEl = document.getElementById("summary");
+  const resultsEl = document.getElementById("results");
+
+  function escapeHtml(text) {
+    const div = document.createElement("div");
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  async function runCheck() {
+    button.disabled = true;
+    summaryEl.textContent = "Checking…";
+    resultsEl.innerHTML = "";
+    try {
+      const response = await fetch("/api/check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reference: referenceEl.value, answer: answerEl.value })
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "Something went wrong.");
+      summaryEl.textContent = body.summary_line;
+      resultsEl.innerHTML = body.results.map((r) => `
+        <article class="result ${escapeHtml(r.verdict)}">
+          <div class="verdict">${escapeHtml(r.verdict)}</div>
+          <p class="claim">${escapeHtml(r.claim)}</p>
+          ${r.evidence ? `<p class="evidence">“${escapeHtml(r.evidence)}”</p>` : ""}
+          <p class="reason">${escapeHtml(r.reason)}</p>
+        </article>`).join("");
+    } catch (error) {
+      summaryEl.innerHTML = `<span class="error">${escapeHtml(error.message)}</span>`;
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  button.addEventListener("click", runCheck);
+  document.querySelectorAll("[data-case]").forEach((el) => {
+    el.addEventListener("click", () => {
+      const example = CASES[el.dataset.case];
+      referenceEl.value = example.reference;
+      answerEl.value = example.answer;
+      runCheck();
+    });
+  });
+  runCheck();
+</script>
+</body>
+</html>

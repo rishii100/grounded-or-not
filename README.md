@@ -20,7 +20,7 @@ verdict is deterministic and reproducible in tests.
 python3 -m grounded --examples                      # the three example cases
 python3 -m grounded --reference ref.txt --answer answer.txt
 python3 -m grounded --reference ref.txt --answer answer.txt --json
-python3 -m unittest discover -s tests -v            # 19 tests
+python3 -m unittest discover -s tests -v            # 23 tests
 ```
 
 Sample output (example case 2):
@@ -45,6 +45,14 @@ for result in report.results:
     print(result.verdict, result.claim, result.evidence)
 print(report.summary_line())
 ```
+
+## Live demo
+
+[`index.html`](index.html) is a small demo page (paste a reference and an
+answer, see verdicts with evidence) backed by
+[`api/check.py`](api/check.py), a serverless endpoint that reuses the exact
+same Python checker as the CLI — one source of truth, no duplicated logic in
+JavaScript. Deployed on Vercel from this repository.
 
 ## How it works
 
