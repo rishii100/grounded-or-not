@@ -48,6 +48,8 @@ print(report.summary_line())
 
 ## Live demo
 
+**https://grounded-or-not-one.vercel.app**
+
 [`index.html`](index.html) is a small demo page (paste a reference and an
 answer, see verdicts with evidence) backed by
 [`api/check.py`](api/check.py), a serverless endpoint that reuses the exact
